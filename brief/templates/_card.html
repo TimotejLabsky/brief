@@ -15,7 +15,7 @@
   <div class="card-foot">
     <div class="foot-left">
       <span>{{ read_min(a) }} min read</span>
-      {% for t in ((a.tags or '').split(',') | select)[:2] %}<span class="chip">{{ t }}</span>{% endfor %}
+      {% for t in ((a.tags or '').split(',') | select | list)[:2] %}<span class="chip">{{ t }}</span>{% endfor %}
       {% if a.points %}<span>▲ {{ a.points }}</span>{% endif %}
     </div>
     {% with where='feed' %}{% include "_actions.html" %}{% endwith %}

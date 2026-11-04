@@ -73,3 +73,28 @@ def test_notify_needs_history(fresh_db):
         add(c, db, 1, [1, 0, 0])
         rank.rescore(c)
         assert rank.notify_threshold(c) is None   # too little history to judge "interesting"
+
+
+def test_pages_render_with_real_looking_articles(fresh_db, monkeypatch):
+    """Every page must render for articles with tags, summaries, images and votes."""
+    from fastapi.testclient import TestClient
+
+    from brief import miniflux, web
+    db = fresh_db
+    monkeypatch.setattr(miniflux, "feeds", lambda: [{"id": 1, "title": "HN", "feed_url": "https://x/rss",
+                                                     "category": {"title": "Engineering"}}])
+    monkeypatch.setattr(miniflux, "mark_read", lambda aid: None)
+    monkeypatch.setattr(miniflux, "set_starred", lambda *a: None)
+    with db.tx() as c:
+        add(c, db, 1, [1, 0, 0])
+        add(c, db, 2, [0, 1, 0])
+        c.execute("UPDATE articles SET tags='local-llm,qwen,mlx', summary='s', why='w', feed_title='HN', "
+                  "image='https://x/i.png', text='para one\npara two', score=0.5")
+    client = TestClient(web.app)
+    for path in ("/", "/saved", "/liked", "/sources", "/a/1"):
+        r = client.get(path)
+        assert r.status_code == 200, (path, r.text[:300])
+    assert client.post("/a/1/vote/1", data={"where": "feed"}).status_code == 200
+    assert client.post("/a/2/vote/-1", data={"where": "feed"}).status_code == 200
+    assert client.post("/a/2/vote/-1", data={"where": "undo"}).status_code == 200
+    assert client.post("/a/1/save", data={"where": "article"}).status_code == 200
