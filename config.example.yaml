@@ -1,0 +1,28 @@
+# brief configuration (BRIEF_CONFIG=path/to/config.yaml)
+
+# Who reads the feed, in one line: steers the "why it matters" summaries.
+reader: "a software engineer who runs a homelab and follows local LLMs"
+
+# What you care about. Used to rank articles until your 👍/👎 take over; the names also become
+# the topics you can file new sources under.
+interests:
+  AI: "local LLMs, open-weight model releases, inference engines, agents, practical AI research"
+  Infra: "Kubernetes, self-hosting, homelab, GitOps, observability, DevOps practices"
+  Engineering: "software engineering, system design, architecture, programming languages, databases"
+  Home: "home automation, Home Assistant, ESP32, electronics, 3D printing"
+
+# Starter sources, offered to Miniflux once each (category = topic). Add more in the UI.
+sources:
+  - {topic: Engineering, url: "https://hnrss.org/frontpage?points=200"}
+  - {topic: Engineering, url: "https://lobste.rs/rss"}
+  - {topic: AI, url: "https://simonwillison.net/atom/everything/"}
+
+# When brief may interrupt you (GET /api/notify, e.g. polled by a chat assistant).
+notify:
+  max_per_day: 3
+  min_gap_hours: 3
+  quiet_hours: [22, 8]   # no pings from 22:00 to 08:00 (TZ env var)
+  percentile: 0.9        # only articles in the top 10% of the last two weeks
+
+# LLM summaries per 10-minute cycle (only the best-ranked articles get one).
+summaries_per_cycle: 4

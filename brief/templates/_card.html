@@ -1,0 +1,23 @@
+<article class="card {{ 'opened' if a.opened_at }}" id="card-{{ a.id }}">
+  <div class="card-meta">
+    <span class="avatar">{{ (a.feed_title or '?')[:1] | upper }}</span>
+    <span class="src">{{ a.feed_title or 'Unknown source' }}</span>
+    <span>·</span><span>{{ a.published | ago }}</span>
+    {% if a.explore %}<span>·</span><span class="badge-explore">Outside your usual</span>{% endif %}
+  </div>
+  <a href="/a/{{ a.id }}" class="card-body">
+    <div class="card-text">
+      <h2>{{ a.title }}</h2>
+      <p class="sub">{{ a.why or a.summary or a.excerpt or '' }}</p>
+    </div>
+    {% if a.image %}<img class="thumb" src="{{ a.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+  </a>
+  <div class="card-foot">
+    <div class="foot-left">
+      <span>{{ read_min(a) }} min read</span>
+      {% for t in ((a.tags or '').split(',') | select)[:2] %}<span class="chip">{{ t }}</span>{% endfor %}
+      {% if a.points %}<span>▲ {{ a.points }}</span>{% endif %}
+    </div>
+    {% with where='feed' %}{% include "_actions.html" %}{% endwith %}
+  </div>
+</article>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block body %}
+<main>
+  {% if tab == 'foryou' %}
+    <p class="hint">
+      {% if learned and learned >= 10 %}Ranked by what you liked and disliked ({{ learned }} votes so far).
+      {% else %}Ranked by your interests for now: 👍 and 👎 teach brief what you actually want to read.{% endif %}
+    </p>
+  {% endif %}
+  {% for a in items %}
+    {% include "_card.html" %}
+  {% else %}
+    <p class="empty">
+      {% if tab == 'saved' %}Nothing saved yet. Tap the bookmark on anything you want to keep.
+      {% elif tab == 'liked' %}No likes yet.
+      {% else %}Gathering articles… the first ones appear a few minutes after start.{% endif %}
+    </p>
+  {% endfor %}
+</main>
+{% endblock %}

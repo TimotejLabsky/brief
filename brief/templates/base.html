@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}brief{% endblock %}</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<script>
+  // Apply a saved theme before first paint (no flash). Unset = follow the system.
+  try { const t = localStorage.getItem("brief-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand-row">
+      <a href="/" class="brand">brief<span>.</span></a>
+      <button class="icon-btn" id="theme" aria-label="Toggle dark mode" title="Light / dark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+    <nav class="tabs">
+      <a href="/" class="{{ 'on' if tab == 'foryou' }}">For you</a>
+      <a href="/saved" class="{{ 'on' if tab == 'saved' }}">Saved</a>
+      <a href="/liked" class="{{ 'on' if tab == 'liked' }}">Liked</a>
+      <a href="/sources" class="{{ 'on' if tab == 'sources' }}">Sources</a>
+    </nav>
+  </div>
+</header>
+{% block body %}{% endblock %}
+<script>
+  document.getElementById("theme").addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("brief-theme", root.dataset.theme); } catch (e) {}
+  });
+</script>
+</body>
+</html>

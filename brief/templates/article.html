@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }} · brief{% endblock %}
+{% block body %}
+<article class="article">
+  <a href="/" class="back">← For you</a>
+  <h1>{{ a.title }}</h1>
+  <div class="byline">
+    <span class="avatar">{{ (a.feed_title or '?')[:1] | upper }}</span>
+    <div>
+      <div class="src">{{ a.feed_title or 'Unknown source' }}</div>
+      <div>{{ read_min(a) }} min read · {{ a.published | ago }}</div>
+    </div>
+  </div>
+  {% if a.summary or a.why %}
+  <section class="why">
+    <div class="label">In brief</div>
+    {% if a.summary %}<p>{{ a.summary }}</p>{% endif %}
+    {% if a.why %}<p>{{ a.why }}</p>{% endif %}
+  </section>
+  {% endif %}
+  <div class="prose">
+    {% for p in a.text | paragraphs %}<p>{{ p }}</p>{% else %}<p>{{ a.excerpt or 'No preview available for this one.' }}</p>{% endfor %}
+  </div>
+  <div class="links">
+    <a class="original" href="{{ a.url }}" target="_blank" rel="noopener">Read on the original site ↗</a>
+    {% if a.comments_url %}<a class="original" href="{{ a.comments_url }}" target="_blank" rel="noopener">Discussion ↗</a>{% endif %}
+  </div>
+</article>
+<div class="dock">{% with where='article' %}{% include "_actions.html" %}{% endwith %}</div>
+{% endblock %}

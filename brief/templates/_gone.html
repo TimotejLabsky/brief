@@ -1,0 +1,4 @@
+<div class="gone" id="card-{{ a.id }}">
+  <span>Got it, fewer like “{{ a.title[:60] }}{{ '…' if a.title|length > 60 }}”.</span>
+  <button hx-post="/a/{{ a.id }}/vote/-1" hx-vals='{"where": "undo"}' hx-target="#card-{{ a.id }}" hx-swap="outerHTML">Undo</button>
+</div>

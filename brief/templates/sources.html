@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Sources · brief{% endblock %}
+{% block body %}
+<main>
+  <p class="hint">Where brief reads. Paste any site, feed, subreddit (<code>r/rust</code>) or Medium tag/author
+    (<code>medium.com/tag/kubernetes</code>) and brief finds the feed.</p>
+  <form class="form" method="post" action="/sources">
+    <input name="url" placeholder="https://… or r/subreddit" required autocomplete="off">
+    <select name="topic">{% for t in topics %}<option{{ ' selected' if t == 'Suggested' }}>{{ t }}</option>{% endfor %}</select>
+    <button class="btn" type="submit">Add</button>
+  </form>
+  {% if added %}<div class="note ok">Added “{{ added }}”. New articles show up within the hour.</div>{% endif %}
+  {% if error %}<div class="note err">{{ error }}</div>{% endif %}
+  {% set ns = namespace(cat=None) %}
+  {% for f in feeds %}
+    {% set cat = (f.category or {}).get('title', 'Other') %}
+    {% if cat != ns.cat %}<div class="cat">{{ cat }}</div>{% set ns.cat = cat %}{% endif %}
+    <div class="src-row">
+      <div style="min-width:0">
+        <div class="name">{{ f.title }}</div>
+        <div class="url">{{ f.feed_url }}</div>
+        {% if f.parsing_error_count %}<div class="warn">⚠ {{ f.parsing_error_message or 'fetch errors' }} ({{ f.parsing_error_count }}×)</div>{% endif %}
+      </div>
+      <form method="post" action="/sources/{{ f.id }}/delete" onsubmit="return confirm('Stop reading {{ f.title|e }}?')">
+        <button class="act" title="Remove source" aria-label="Remove">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </form>
+    </div>
+  {% else %}
+    {% if not error %}<p class="empty">No sources yet.</p>{% endif %}
+  {% endfor %}
+</main>
+{% endblock %}
