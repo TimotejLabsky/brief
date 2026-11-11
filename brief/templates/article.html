@@ -19,7 +19,14 @@
   </section>
   {% endif %}
   <div class="prose">
-    {% for p in a.text | paragraphs %}<p>{{ p }}</p>{% else %}<p>{{ a.excerpt or 'No preview available for this one.' }}</p>{% endfor %}
+    {% for b in a.text | blocks %}
+    {% if b.p is defined %}<p>{{ b.p }}</p>
+    {% else %}<div class="table-wrap"><table>
+      {% if b.head %}<thead><tr>{% for c in b.head %}<th>{{ c }}</th>{% endfor %}</tr></thead>{% endif %}
+      <tbody>{% for r in b.rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    {% else %}<p>{{ a.excerpt or 'No preview available for this one.' }}</p>{% endfor %}
   </div>
   <div class="links">
     <a class="original" href="{{ a.url }}" target="_blank" rel="noopener">Read on the original site ↗</a>
