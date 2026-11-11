@@ -98,3 +98,33 @@ def test_pages_render_with_real_looking_articles(fresh_db, monkeypatch):
     assert client.post("/a/2/vote/-1", data={"where": "feed"}).status_code == 200
     assert client.post("/a/2/vote/-1", data={"where": "undo"}).status_code == 200
     assert client.post("/a/1/save", data={"where": "article"}).status_code == 200
+
+
+TABLES = ("Intro.\n| Gear | Buy |\n|---|---|\n| ESP8266 board | Amazon |\n| OLED screen | Amazon |\n"
+          "| Gear | Buy |\n|---|---|\n| Dimmer <b>switch</b> | Amazon |\nOutro | with a pipe.")
+
+
+def test_blocks_turn_pipe_rows_into_tables():
+    from brief.web import blocks
+    assert blocks(TABLES) == [
+        {"p": "Intro."},
+        {"head": ["Gear", "Buy"], "rows": [["ESP8266 board", "Amazon"], ["OLED screen", "Amazon"]]},
+        {"head": ["Gear", "Buy"], "rows": [["Dimmer <b>switch</b>", "Amazon"]]},
+        {"p": "Outro | with a pipe."},
+    ]
+    assert blocks("| a | b |\n| c | d |") == [{"head": [], "rows": [["a", "b"], ["c", "d"]]}]
+    assert blocks("| not a table |") == [{"p": "| not a table |"}]
+    assert blocks(None) == []
+
+
+def test_article_renders_tables(fresh_db, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from brief import miniflux, web
+    monkeypatch.setattr(miniflux, "mark_read", lambda aid: None)
+    with fresh_db.tx() as c:
+        add(c, fresh_db, 1, [1, 0, 0])
+        c.execute("UPDATE articles SET text=?", (TABLES,))
+    page = TestClient(web.app).get("/a/1").text
+    assert page.count("<table>") == 2 and "<th>Gear</th>" in page and "<td>OLED screen</td>" in page
+    assert "|---|" not in page and "Dimmer &lt;b&gt;switch&lt;/b&gt;" in page

@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import os
+import re
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -50,7 +51,36 @@ def _ago(ts: float) -> str:
 
 
 templates.env.filters["ago"] = _ago
-templates.env.filters["paragraphs"] = lambda t: [p for p in (t or "").split("\n") if p.strip()]
+_TABLE_RULE = re.compile(r"^\|(\s*:?-+:?\s*\|)+$")
+
+
+def _cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip()[1:-1].split("|")]
+
+
+def blocks(text: str | None) -> list[dict]:
+    """Split stored article text into paragraphs and tables (extraction writes a table as `| a | b |` lines)."""
+    lines = [ln.strip() for ln in (text or "").split("\n") if ln.strip()]
+    out: list[dict] = []
+    table = None
+    for i, line in enumerate(lines):
+        if not (len(line) > 1 and line[0] == "|" and line[-1] == "|" and (table or len(_cells(line)) > 1)):
+            table = None
+            out.append({"p": line})
+        elif _TABLE_RULE.match(line):
+            continue
+        elif i + 1 < len(lines) and _TABLE_RULE.match(lines[i + 1]):  # a header row starts a new table
+            table = {"head": _cells(line), "rows": []}
+            out.append(table)
+        else:
+            if table is None:
+                table = {"head": [], "rows": []}
+                out.append(table)
+            table["rows"].append(_cells(line))
+    return out
+
+
+templates.env.filters["blocks"] = blocks
 
 
 def _read_min(a) -> int:
