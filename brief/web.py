@@ -294,3 +294,21 @@ def api_notify(claim: bool = True):
             for a in rows:
                 c.execute("UPDATE articles SET notified_at=? WHERE id=?", (time.time(), a["id"]))
     return [_json(a) for a in rows]
+
+
+@app.get("/api/catchup", dependencies=[Depends(require_token)])
+def api_catchup(hours: float = 24, n: int = 3, claim: bool = True):
+    """Morning catch-up: the best unseen articles of the last `hours`, above the notify bar.
+    Ignores quiet hours, daily cap and min gap (the caller picks the time). Claiming marks them
+    notified, which deliberately counts toward the day's cap/min gap: fewer pings after a catch-up."""
+    with db.tx() as c:
+        bar = rank.notify_threshold(c)
+        if bar is None:
+            return []
+        rows = feed_rows(c, "vote = 0 AND notified_at IS NULL AND opened_at IS NULL AND summary IS NOT NULL "
+                            "AND explore = 0 AND score >= ? AND published > ?", "score DESC",
+                         (bar, time.time() - hours * 3600), max(1, min(5, n)))
+        if claim:
+            for a in rows:
+                c.execute("UPDATE articles SET notified_at=? WHERE id=?", (time.time(), a["id"]))
+    return [_json(a) for a in rows]
