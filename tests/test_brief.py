@@ -128,3 +128,38 @@ def test_article_renders_tables(fresh_db, monkeypatch):
     page = TestClient(web.app).get("/a/1").text
     assert page.count("<table>") == 2 and "<th>Gear</th>" in page and "<td>OLED screen</td>" in page
     assert "|---|" not in page and "Dimmer &lt;b&gt;switch&lt;/b&gt;" in page
+
+
+def test_api_catchup(fresh_db, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from brief import web
+    db = fresh_db
+    monkeypatch.setattr(web, "API_TOKEN", "t")
+    monkeypatch.setattr(web, "in_quiet_hours", lambda *a: True)   # it's 07:00: /api/notify stays silent
+    now = time.time()
+    with db.tx() as c:
+        for i in range(100):                                      # read history; bar = 99 at the 0.9 percentile
+            add(c, db, 1000 + i, [1, 0, 0])
+            c.execute("UPDATE articles SET score=?, summary='s', opened_at=1 WHERE id=?", (i, 1000 + i))
+        good = {1: 104, 2: 103, 3: 102, 4: 101}
+        bad = {10: "opened_at=1", 11: "notified_at=1", 12: "explore=1", 13: "summary=NULL", 14: "vote=1",
+               15: f"published={now - 30 * 3600}"}
+        for aid, score in [*good.items(), *((aid, 110) for aid in bad)]:
+            add(c, db, aid, [1, 0, 0])
+            c.execute("UPDATE articles SET score=?, summary='s' WHERE id=?", (score, aid))
+        for aid, sql in bad.items():
+            c.execute(f"UPDATE articles SET {sql} WHERE id=?", (aid,))
+    client = TestClient(web.app)
+    auth = {"Authorization": "Bearer t"}
+    assert client.get("/api/catchup").status_code == 401
+    assert client.get("/api/notify", headers=auth).json() == []
+    peek = client.get("/api/catchup?n=10&claim=false", headers=auth).json()
+    assert [a["id"] for a in peek] == [1, 2, 3, 4]                # n clamped to 5; only 4 qualify
+    got = client.get("/api/catchup?n=2", headers=auth).json()
+    assert [a["id"] for a in got] == [1, 2] and set(got[0]) >= {"title", "url", "brief_url", "summary"}
+    with db.tx() as c:
+        assert {r["id"] for r in c.execute("SELECT id FROM articles WHERE notified_at > 1")} == {1, 2}
+    assert [a["id"] for a in client.get("/api/catchup?n=0", headers=auth).json()] == [3]
+    assert [a["id"] for a in client.get("/api/catchup", headers=auth).json()] == [4]
+    assert client.get("/api/catchup", headers=auth).json() == []

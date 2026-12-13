@@ -53,6 +53,8 @@ forward-auth) and keep `/api/*` for trusted callers (`BRIEF_API_TOKEN`).
 - `POST /api/sources` `{"url": "…", "topic": "AI"}`
 - `GET /api/notify` — articles worth interrupting you for right now (respects quiet hours,
   daily cap, minimum gap; claiming marks them sent)
+- `GET /api/catchup?hours=24&n=3` — morning catch-up: best unseen above-bar articles, ignores quiet
+  hours/cap/gap; claiming marks them sent (and counts toward the day's pings)
 
 ## Develop
 
