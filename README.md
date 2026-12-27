@@ -3,6 +3,28 @@
 A personal tech reading feed that learns what you like. Calm, Medium-style reading UI with dark
 mode; 👍 / 👎 / save teach it your taste; the best articles get a short "why it matters" summary.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/feed-dark.webp">
+  <img src="docs/screenshots/feed-light.webp" alt="The For you feed: ranked articles with a one-line reason to read each" width="720">
+</picture>
+
+<details>
+<summary>More screenshots</summary>
+
+| Article | Sources |
+|---|---|
+| <img src="docs/screenshots/article.webp" alt="Reading view with the In brief summary" width="400"> | <img src="docs/screenshots/sources.webp" alt="Sources grouped by topic" width="400"> |
+
+| Saved | Phone | Phone, dark |
+|---|---|---|
+| <img src="docs/screenshots/saved.webp" alt="Saved articles" width="400"> | <img src="docs/screenshots/mobile-feed.webp" alt="The feed on a phone" width="200"> | <img src="docs/screenshots/mobile-article.webp" alt="An article on a phone in dark mode" width="200"> |
+
+Sample data: real Hacker News stories with hand-written summaries and placeholder thumbnails. The article shown is
+[Frontier AI arrives in laptop-sized open models approximately 11 months later](https://epoch.ai/data-insights/laptop-open-models-eci-gap)
+by Avery Yen, Epoch AI ([CC BY](https://creativecommons.org/licenses/by/4.0/)).
+
+</details>
+
 ```
  sources ──► Miniflux ──────► brief ─────────────► you (web UI, phone first)
  (RSS, HN,   fetching,        embeds every article,  👍 👎 save → taste profile
