@@ -115,6 +115,7 @@ main { max-width: 728px; margin: 0 auto; padding: 8px 16px 96px; }
   .card h2 { font-size: 18px; }
   .card p.sub { font-size: 15px; -webkit-line-clamp: 2; }
   .thumb { width: 80px; height: 54px; }
+  .foot-left .chip ~ .chip { display: none; }  /* no room for two readable tags */
   .card-body { gap: 16px; }
   .article h1 { font-size: 28px; }
   .prose { font-size: 18px; }
