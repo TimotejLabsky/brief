@@ -163,3 +163,24 @@ def test_api_catchup(fresh_db, monkeypatch):
     assert [a["id"] for a in client.get("/api/catchup?n=0", headers=auth).json()] == [3]
     assert [a["id"] for a in client.get("/api/catchup", headers=auth).json()] == [4]
     assert client.get("/api/catchup", headers=auth).json() == []
+
+
+@pytest.mark.parametrize("headers,allowed", [
+    ({}, True),
+    ({"Sec-Fetch-Site": "same-origin", "Origin": "https://behind-a-proxy.example"}, True),
+    ({"Sec-Fetch-Site": "cross-site"}, False),
+    ({"Sec-Fetch-Site": "same-site"}, False),
+    ({"Origin": "http://testserver"}, True),
+    ({"Origin": "https://brief.example"}, True),
+    ({"Origin": "https://evil.example"}, False),
+    ({"Origin": "null"}, False),
+])
+def test_cross_site_posts_are_blocked(monkeypatch, headers, allowed):
+    from fastapi.testclient import TestClient
+
+    from brief import miniflux, web
+    deleted = []
+    monkeypatch.setattr(web, "PUBLIC_URL", "https://brief.example")
+    monkeypatch.setattr(miniflux, "delete_feed", deleted.append)
+    r = TestClient(web.app).post("/sources/7/delete", headers=headers, follow_redirects=False)
+    assert (r.status_code, deleted) == ((303, [7]) if allowed else (403, []))

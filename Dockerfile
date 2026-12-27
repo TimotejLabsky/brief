@@ -7,6 +7,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY brief ./brief
+# A new named volume copies this ownership, so the non-root user can write the database.
+RUN install -d -o 65534 -g 65534 /data
 
 USER 65534:65534
 ENV BRIEF_DB=/data/brief.db PYTHONUNBUFFERED=1
