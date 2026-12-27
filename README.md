@@ -22,11 +22,16 @@ mode; 👍 / 👎 / save teach it your taste; the best articles get a short "why
 
 ```sh
 cp config.example.yaml config.yaml      # your interests + starter sources
-LLM_BASE_URL=http://host.docker.internal:11434/v1 EMBED_MODEL=nomic-embed-text SUMMARY_MODEL=llama3.1 \
-  docker compose up -d                  # → http://localhost:8000
+cat > .env <<EOF
+MINIFLUX_PASSWORD=$(openssl rand -hex 16)
+LLM_BASE_URL=http://host.docker.internal:11434/v1
+EMBED_MODEL=nomic-embed-text
+SUMMARY_MODEL=llama3.1
+EOF
+docker compose up -d                    # → http://localhost:8000
 ```
 
-brief has no login of its own: put it behind your reverse proxy's auth (e.g. Authentik/Authelia
+brief has no login of its own, so compose only listens on localhost. To reach it from elsewhere, put it behind your reverse proxy's auth (e.g. Authentik/Authelia
 forward-auth) and keep `/api/*` for trusted callers (`BRIEF_API_TOKEN`).
 
 ## Configuration
@@ -62,3 +67,7 @@ forward-auth) and keep `/api/*` for trusted callers (`BRIEF_API_TOKEN`).
 uv sync && uv run pytest && uv run ruff check .
 uv run uvicorn brief.web:app --reload
 ```
+
+## License
+
+[MIT](LICENSE)

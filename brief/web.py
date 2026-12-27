@@ -7,12 +7,13 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import httpx
 import numpy as np
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -39,6 +40,23 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="brief", lifespan=lifespan, docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
+
+
+def _same_origin(request: Request) -> bool:
+    """Whether a browser sent this from brief's own pages. Clients that send neither header are not browsers."""
+    if site := request.headers.get("sec-fetch-site"):
+        return site in ("same-origin", "none")
+    if origin := request.headers.get("origin"):  # plain http: browsers leave Sec-Fetch-Site out
+        return urlsplit(origin).netloc in {request.headers.get("host"), urlsplit(PUBLIC_URL).netloc} - {"", None}
+    return True
+
+
+@app.middleware("http")
+async def block_cross_site_writes(request: Request, call_next):
+    """CSRF: the proxy's login cookie must not let other sites vote or edit sources. /api/* needs a token."""
+    if request.method == "POST" and not request.url.path.startswith("/api/") and not _same_origin(request):
+        return PlainTextResponse("cross-site request blocked", 403)
+    return await call_next(request)
 
 
 def _ago(ts: float) -> str:

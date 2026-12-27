@@ -1,5 +1,6 @@
 # Local / single-host setup: Postgres + Miniflux (plumbing, no UI needed) + brief.
-# cp config.example.yaml config.yaml, set LLM_* below, then: docker compose up -d → http://localhost:8000
+# Set MINIFLUX_PASSWORD and LLM_* in .env (see README), then: docker compose up -d → http://localhost:8000
+# Ports are bound to localhost: brief has no login, so publish it only through a proxy with auth.
 services:
   db:
     image: postgres:16-alpine
@@ -20,9 +21,9 @@ services:
       RUN_MIGRATIONS: "1"
       CREATE_ADMIN: "1"
       ADMIN_USERNAME: brief
-      ADMIN_PASSWORD: change-me-please
+      ADMIN_PASSWORD: ${MINIFLUX_PASSWORD:?set MINIFLUX_PASSWORD in .env}
       POLLING_FREQUENCY: "30"
-    ports: ["8080:8080"]   # optional: Miniflux's own UI
+    ports: ["127.0.0.1:8080:8080"]   # optional: Miniflux's own UI
 
   brief:
     build: .
@@ -30,7 +31,7 @@ services:
     environment:
       MINIFLUX_URL: http://miniflux:8080
       MINIFLUX_USERNAME: brief
-      MINIFLUX_PASSWORD: change-me-please
+      MINIFLUX_PASSWORD: ${MINIFLUX_PASSWORD:?set MINIFLUX_PASSWORD in .env}
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
       LLM_API_KEY: ${LLM_API_KEY:-none}
       EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
@@ -39,6 +40,7 @@ services:
       BRIEF_API_TOKEN: ${BRIEF_API_TOKEN:-}
       TZ: ${TZ:-UTC}
     volumes: [brief:/data, ./config.yaml:/config/config.yaml:ro]
-    ports: ["8000:8000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]   # Linux: reach an LLM on the host
+    ports: ["127.0.0.1:8000:8000"]
 
 volumes: {db: {}, brief: {}}
