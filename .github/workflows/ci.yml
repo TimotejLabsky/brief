@@ -8,9 +8,7 @@ on:
 
 jobs:
   test:
-    # Own pushes and PRs run at home, fork PRs on GitHub's runners. This is only routing: a fork can
-    # edit this file, so the actual gate is "Require approval for all external contributors".
-    runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-runner-brief' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -21,7 +19,7 @@ jobs:
   image:
     needs: test
     if: github.event_name != 'pull_request'
-    runs-on: arc-runner-brief
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
